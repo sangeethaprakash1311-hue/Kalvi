@@ -1,0 +1,30 @@
+{
+  "name": "kalvi-learning",
+  "version": "2.1.0",
+  "private": true,
+  "scripts": {
+    "dev": "next dev --webpack --hostname 127.0.0.1 --port 3100",
+    "build": "next build --webpack",
+    "start": "next start --hostname 127.0.0.1 --port 3101",
+    "start:test": "next start --hostname 127.0.0.1 --port 3102",
+    "test": "node --test tools/check-data.mjs"
+  },
+  "dependencies": {
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
+    "lucide-react": "^1.90.0",
+    "next": "^16.0.0",
+    "page-flip": "^2.0.7",
+    "pdfjs-dist": "^6.5.438",
+    "react": "^19.2.0",
+    "react-dom": "^19.2.0"
+  },
+  "devDependencies": {
+    "@tailwindcss/postcss": "^4.1.0",
+    "postcss": "^8.5.0",
+    "tailwindcss": "^4.1.0"
+  },
+  "engines": {
+    "node": ">=20.9.0"
+  }
+}

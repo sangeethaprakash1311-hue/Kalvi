@@ -1,0 +1,9 @@
+# Query: progressPct
+# ContextLines: 1
+
+1 result - 1 file
+
+components\BookReader.js:
+  407  
+  408:   
+  409    const activePaper = READER_BACKGROUNDS[paperBg] || READER_BACKGROUNDS.paper;

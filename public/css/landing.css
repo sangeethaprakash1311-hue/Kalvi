@@ -1,0 +1,211 @@
+/* ==========================================================================
+   KALVI - Minimal Landing Page Styles (Route: /)
+   ========================================================================== */
+
+body.landing-page {
+  position: relative;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  padding: 4.5rem 1.5rem 3rem;
+  background-color: var(--navy-950);
+  background-image:
+    radial-gradient(circle at 50% 24%, rgba(124, 58, 237, 0.26), transparent 52%),
+    radial-gradient(circle at 18% 78%, rgba(91, 33, 182, 0.16), transparent 45%),
+    radial-gradient(circle at 82% 72%, rgba(29, 48, 97, 0.4), transparent 50%);
+  color: var(--text-primary);
+  overflow: hidden;
+}
+
+/* Top-left KALVI logo mark */
+.landing-brand {
+  position: absolute;
+  top: 1.5rem;
+  left: clamp(1.25rem, 4vw, 2.75rem);
+  display: inline-flex;
+  align-items: center;
+  gap: 0.6rem;
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  color: var(--white);
+  z-index: 2;
+}
+
+.landing-brand-icon {
+  width: 2rem;
+  height: 2rem;
+  display: grid;
+  place-items: center;
+  border-radius: 0.55rem;
+  background: linear-gradient(135deg, var(--purple-500), var(--purple-700));
+  color: var(--white);
+  box-shadow: 0 6px 18px rgba(124, 58, 237, 0.35);
+}
+
+/* Decorative educational background illustrations (books, feather, glowing brain) */
+.landing-bg-art {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  overflow: hidden;
+}
+
+.bg-illustration {
+  position: absolute;
+  color: rgba(167, 139, 250, 0.14);
+  filter: drop-shadow(0 0 24px rgba(124, 58, 237, 0.2));
+}
+
+.bg-books {
+  width: clamp(120px, 16vw, 210px);
+  bottom: 7%;
+  left: 5%;
+  transform: rotate(-8deg);
+}
+
+.bg-feather {
+  width: clamp(95px, 12vw, 165px);
+  top: 14%;
+  left: 10%;
+  transform: rotate(14deg);
+}
+
+.bg-brain {
+  width: clamp(140px, 18vw, 230px);
+  top: 15%;
+  right: 6%;
+  color: rgba(167, 139, 250, 0.18);
+  filter: drop-shadow(0 0 32px rgba(139, 92, 246, 0.38));
+}
+
+/* Centered hero content */
+.landing-container {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 44rem;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 1.25rem;
+  animation: fadeUp 0.7s var(--ease-smooth) both;
+}
+
+.grad-cap-badge {
+  width: 4rem;
+  height: 4rem;
+  display: grid;
+  place-items: center;
+  border-radius: var(--radius-full);
+  background: rgba(124, 58, 237, 0.14);
+  border: 1px solid rgba(167, 139, 250, 0.35);
+  color: var(--purple-300);
+  box-shadow: 0 0 32px rgba(124, 58, 237, 0.35);
+}
+
+.brand-title {
+  font-family: var(--font-display);
+  font-size: clamp(2.85rem, 8vw, 4.85rem);
+  font-weight: 700;
+  letter-spacing: 0.18em;
+  text-indent: 0.18em;
+  line-height: 1.1;
+  background: linear-gradient(135deg, #ffffff 35%, #ddd6fe 75%, #a78bfa 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.tamil-motto {
+  font-family: var(--font-tamil);
+  font-size: clamp(1.125rem, 2.8vw, 1.55rem);
+  font-weight: 500;
+  line-height: 1.7;
+  color: var(--purple-200);
+  max-width: 36rem;
+}
+
+.landing-subtitle {
+  font-size: clamp(1rem, 2.2vw, 1.15rem);
+  font-weight: 400;
+  color: var(--text-secondary);
+  max-width: 32rem;
+}
+
+.enter-button {
+  margin-top: 0.85rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.65rem;
+  padding: 0.95rem 2.25rem;
+  border-radius: var(--radius-full);
+  font-size: 1rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  color: var(--white);
+  background: linear-gradient(135deg, var(--purple-500), var(--purple-700));
+  border: 1px solid rgba(196, 181, 253, 0.42);
+  box-shadow:
+    0 12px 32px rgba(124, 58, 237, 0.42),
+    0 0 0 1px rgba(255, 255, 255, 0.08) inset;
+  transition:
+    transform 0.25s var(--ease-smooth),
+    box-shadow 0.25s var(--ease-smooth);
+}
+
+.enter-button:hover {
+  transform: translateY(-2px);
+  box-shadow:
+    0 16px 40px rgba(124, 58, 237, 0.58),
+    0 0 0 1px rgba(255, 255, 255, 0.16) inset;
+}
+
+.enter-button:active {
+  transform: translateY(0);
+}
+
+.enter-button .arrow {
+  transition: transform 0.25s var(--ease-smooth);
+}
+
+.enter-button:hover .arrow {
+  transform: translateX(4px);
+}
+
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(14px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@media (max-width: 640px) {
+  .bg-feather {
+    top: 10%;
+    left: -4%;
+    opacity: 0.55;
+  }
+
+  .bg-brain {
+    top: 8%;
+    right: -6%;
+    opacity: 0.65;
+  }
+
+  .bg-books {
+    bottom: 3%;
+    left: -4%;
+    opacity: 0.55;
+  }
+}

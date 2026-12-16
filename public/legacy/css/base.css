@@ -1,0 +1,128 @@
+/* ==========================================================================
+   KALVI - Shared Design System (Navy, White & Purple Theme + Light Mode)
+   ========================================================================== */
+
+:root {
+  /* Deep Midnight Navy & Dark Blue Surfaces */
+  --navy-950: #050b18;
+  --navy-900: #0a1329;
+  --navy-850: #0e1936;
+  --navy-800: #132145;
+  --navy-700: #1d3061;
+
+  /* Purple & Violet Accents */
+  --purple-700: #5b21b6;
+  --purple-600: #6d28d9;
+  --purple-500: #7c3aed;
+  --purple-400: #a78bfa;
+  --purple-300: #c4b5fd;
+  --purple-200: #ddd6fe;
+  --purple-soft: rgba(124, 58, 237, 0.15);
+
+  /* Text & Neutrals (Dark Theme Default) */
+  --bg-primary: #050b18;
+  --bg-secondary: #0a1329;
+  --bg-glass: rgba(14, 25, 54, 0.68);
+  --bg-glass-strong: rgba(10, 19, 41, 0.88);
+  --border-subtle: rgba(139, 92, 246, 0.24);
+  --border-hover: rgba(167, 139, 250, 0.55);
+
+  --text-primary: #f8fafc;
+  --text-secondary: #cbd5e1;
+  --text-muted: #94a3b8;
+  --text-lavender: #ddd6fe;
+
+  --white: #ffffff;
+
+  /* Typography */
+  --font-sans: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+  --font-display: "Space Grotesk", "Inter", sans-serif;
+  --font-tamil: "Noto Sans Tamil", "Latha", "Inter", sans-serif;
+  --font-mono: "JetBrains Mono", Consolas, monospace;
+
+  /* Radii & Shadows */
+  --radius-sm: 0.5rem;
+  --radius-md: 0.9rem;
+  --radius-lg: 1.25rem;
+  --radius-full: 9999px;
+  --shadow-glow: 0 12px 36px rgba(124, 58, 237, 0.22);
+  --shadow-card: 0 10px 30px rgba(2, 6, 23, 0.45);
+
+  /* Transitions */
+  --ease-smooth: cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+/* Light Mode Theme Overrides (for /sangeetha toggle) */
+[data-theme="light"] {
+  --bg-primary: #f8fafc;
+  --bg-secondary: #eef2ff;
+  --bg-glass: rgba(255, 255, 255, 0.88);
+  --bg-glass-strong: rgba(255, 255, 255, 0.96);
+  --border-subtle: rgba(109, 40, 217, 0.16);
+  --border-hover: rgba(109, 40, 217, 0.45);
+
+  --text-primary: #0a1329;
+  --text-secondary: #334155;
+  --text-muted: #475569;
+  --text-lavender: #5b21b6;
+
+  --shadow-glow: 0 10px 28px rgba(109, 40, 217, 0.12);
+  --shadow-card: 0 8px 24px rgba(15, 23, 42, 0.08);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-text-size-adjust: 100%;
+}
+
+body {
+  font-family: var(--font-sans);
+  line-height: 1.65;
+  background-color: var(--bg-primary);
+  color: var(--text-primary);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  overflow-x: hidden;
+  transition: background-color 0.25s ease, color 0.25s ease;
+}
+
+a {
+  color: inherit;
+  text-decoration: none;
+}
+
+button {
+  font-family: inherit;
+  cursor: pointer;
+}
+
+img,
+svg {
+  display: block;
+}
+
+:focus-visible {
+  outline: 2px solid var(--purple-400);
+  outline-offset: 3px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    transition-duration: 0.01ms !important;
+  }
+}

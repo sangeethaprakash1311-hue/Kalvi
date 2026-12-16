@@ -1,0 +1,1 @@
+{"version":"2.0.0","tasks":[{"label":"KALVI: Install","type":"shell","command":"npm install","problemMatcher":[]},{"label":"KALVI: Test","type":"shell","command":"npm test","problemMatcher":[]},{"label":"KALVI: Run locally","type":"shell","command":"npm run dev","problemMatcher":[]},{"label":"KALVI: Production build","type":"shell","command":"npm run build","problemMatcher":[]}]}
