@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
+import { getVoicePreference, getLanguagePreference, pickBestVoice } from '../lib/kalviVoice';
 import {
   ArrowLeft,
   Bookmark,
@@ -456,7 +457,14 @@ export default function BookReader({ book }) {
       setSpeaking(false);
       return;
     }
-    const utter = new SpeechSynthesisUtterance(pageText || `Page ${page} of ${book.title}`);
+    const text = pageText || `Page ${page} of ${book.title}`;
+    const utter = new SpeechSynthesisUtterance(text);
+    const voices = window.speechSynthesis.getVoices() || [];
+    const langPref = getLanguagePreference();
+    const targetLang = langPref === 'auto' ? (/[\u0B80-\u0BFF]/.test(text) ? 'ta' : 'en') : langPref;
+    const { voice } = pickBestVoice(voices, targetLang, getVoicePreference());
+    if (voice) utter.voice = voice;
+    utter.lang = targetLang === 'ta' ? 'ta-IN' : 'en-IN';
     utter.onend = () => setSpeaking(false);
     setSpeaking(true);
     window.speechSynthesis.speak(utter);
