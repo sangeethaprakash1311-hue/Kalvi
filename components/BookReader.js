@@ -113,6 +113,8 @@ export default function BookReader({ book }) {
   const [spread, setSpread] = useState('double'); // 'single' | 'double'
   const [pageDims, setPageDims] = useState({ width: 460, height: 640, isLandscape: false });
   const [zoom, setZoom] = useState(1);
+  const [fitWidth, setFitWidth] = useState(false);
+  const [stageSize, setStageSize] = useState({ width: 0, height: 0 });
   const [paperBg, setPaperBg] = useState('paper');
   const [leftOpen, setLeftOpen] = useState(true);
   const [leftTab, setLeftTab] = useState('pages');
@@ -134,6 +136,32 @@ export default function BookReader({ book }) {
   const pageCanvasesRef = useRef({});
   const renderedPagesRef = useRef(new Set());
   const containerRef = useRef(null);
+  const stageRef = useRef(null);
+  const compactStage = stageSize.width > 0 && stageSize.width < 620;
+  const useSinglePage = spread === 'single' || pageDims.isLandscape || compactStage;
+  const spreadPages = useSinglePage ? 1 : 2;
+  const pageRatio = pageDims.width / pageDims.height;
+  // Reserve the arrow gutters, scroll padding, and hardcover thickness.
+  const availableWidth = Math.max(1, stageSize.width - (compactStage ? 36 : 124));
+  const availableHeight = Math.max(1, stageSize.height - (compactStage ? 84 : 36));
+  const fitPageWidth = Math.min(availableWidth / spreadPages, availableHeight * pageRatio);
+  const bookWidth = Math.max(1, Math.floor(
+    (fitWidth ? availableWidth : fitPageWidth * spreadPages) * zoom
+  ));
+
+  useEffect(() => {
+    const stage = stageRef.current;
+    if (!stage) return;
+    const measure = () => {
+      const width = stage.clientWidth;
+      const height = stage.clientHeight;
+      setStageSize((old) => old.width === width && old.height === height ? old : { width, height });
+    };
+    measure();
+    const observer = new ResizeObserver(measure);
+    observer.observe(stage);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     if (window.innerWidth < 900) {
@@ -211,8 +239,9 @@ export default function BookReader({ book }) {
       renderedPagesRef.current.add(pageNum);
       try {
         const pdfPage = await pdfDoc.getPage(pageNum);
-        const dpr = Math.min(window.devicePixelRatio || 1, 2);
-        const targetWidth = pageDims.isLandscape ? 720 : 480;
+        if (pageCanvasesRef.current[pageNum] !== canvas) return;
+        const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        const targetWidth = pageDims.isLandscape ? 1000 : 800;
         const baseVp = pdfPage.getViewport({ scale: 1 });
         const scale = (targetWidth / baseVp.width) * dpr;
         const viewport = pdfPage.getViewport({ scale });
@@ -221,7 +250,7 @@ export default function BookReader({ book }) {
         const ctx = canvas.getContext('2d');
         await pdfPage.render({ canvasContext: ctx, viewport }).promise;
       } catch {
-        renderedPagesRef.current.delete(pageNum);
+        if (pageCanvasesRef.current[pageNum] === canvas) renderedPagesRef.current.delete(pageNum);
       }
     },
     [pdfDoc, numPages, pageDims.isLandscape]
@@ -232,6 +261,9 @@ export default function BookReader({ book }) {
     if (!pdfDoc || mode === 'study' || !flipContainerRef.current) return;
 
     let pf = null;
+    let host = null;
+    let observer = null;
+    let resizeFrame = 0;
     let cancelled = false;
 
     async function initFlip() {
@@ -242,26 +274,54 @@ export default function BookReader({ book }) {
       const baseW = pageDims.isLandscape ? 900 : 600;
       const baseH = Math.round(baseW * aspect);
 
-      pf = new PageFlip(flipContainerRef.current, {
+      // StPageFlip moves and destroys its DOM nodes. Keep them separate from React's host.
+      host = document.createElement('div');
+      host.className = 'kalvi-fit-flip';
+      flipContainerRef.current.replaceChildren(host);
+      renderedPagesRef.current.clear();
+      pageCanvasesRef.current = {};
+      const pageElements = Array.from({ length: numPages }, (_, i) => {
+        const element = document.createElement('div');
+        element.className = 'kalvi-flip-page';
+        Object.assign(element.style, {
+          background: 'var(--kalvi-reader-paper)',
+          boxShadow: 'inset 0 0 24px rgba(0,0,0,0.05)',
+          padding: '0',
+        });
+        const canvas = document.createElement('canvas');
+        Object.assign(canvas.style, { width: '100%', height: '100%', objectFit: 'contain', display: 'block' });
+        pageCanvasesRef.current[i + 1] = canvas;
+        element.appendChild(canvas);
+        host.appendChild(element);
+        return element;
+      });
+
+      pf = new PageFlip(host, {
         width: baseW,
         height: baseH,
         size: 'stretch',
-        minWidth: 280,
-        maxWidth: pageDims.isLandscape ? 1200 : 900,
-        minHeight: 320,
-        maxHeight: 1400,
+        // A high portrait threshold forces single-page layout when requested.
+        // The scoped CSS below overrides the library's host min-width.
+        minWidth: useSinglePage ? 16000 : 1,
+        maxWidth: useSinglePage ? 16000 : 2400,
+        minHeight: 1,
+        maxHeight: 12000,
         maxShadowOpacity: 0.45,
         showCover: false,
-        usePortrait: spread === 'single' || pageDims.isLandscape,
+        usePortrait: useSinglePage,
         mobileScrollSupport: true,
-        flippingTime: reducedMotion ? 0 : 600,
+        flippingTime: reducedMotion ? 1 : 600,
         startPage: Math.max(0, page - 1),
       });
 
-      const pageElements = flipContainerRef.current.querySelectorAll('.kalvi-flip-page');
-      if (pageElements.length > 0) {
-        pf.loadFromHTML(pageElements);
-      }
+      pf.loadFromHTML(pageElements);
+      observer = new ResizeObserver(() => {
+        cancelAnimationFrame(resizeFrame);
+        resizeFrame = requestAnimationFrame(() => {
+          if (!cancelled) pf.update();
+        });
+      });
+      observer.observe(flipContainerRef.current);
 
       pf.on('flip', (e) => {
         const newPage = (e.data || 0) + 1;
@@ -280,12 +340,17 @@ export default function BookReader({ book }) {
 
     return () => {
       cancelled = true;
+      observer?.disconnect();
+      cancelAnimationFrame(resizeFrame);
       try {
         pf?.destroy?.();
       } catch { }
+      host?.remove();
+      pageCanvasesRef.current = {};
+      renderedPagesRef.current.clear();
       pageFlipRef.current = null;
     };
-  }, [pdfDoc, mode, spread, pageDims, reducedMotion, numPages]);
+  }, [pdfDoc, mode, useSinglePage, pageDims, reducedMotion, numPages]);
 
   // Lazy render nearby pages whenever page changes + extract text for Study/Read Aloud
   useEffect(() => {
@@ -409,11 +474,13 @@ export default function BookReader({ book }) {
   const activePaper = READER_BACKGROUNDS[paperBg] || READER_BACKGROUNDS.paper;
 
   return (
-    <div ref={containerRef} style={{ minHeight: '100dvh', display: 'flex', flexDirection: 'column', background: '#E8EFE9', color: '#202820' }}>
+    <div ref={containerRef} style={{ height: '100dvh', overflow: 'hidden', display: 'flex', flexDirection: 'column', background: '#E8EFE9', color: '#202820' }}>
+      <style>{'.kalvi-fit-flip{min-width:0!important;min-height:0!important;max-width:none!important;}'}</style>
       {mode !== 'focus' && (
         <header
           style={{
             minHeight: '64px',
+            flexShrink: 0,
             background: '#102F25',
             color: '#F8F4E8',
             padding: '10px 20px',
@@ -453,7 +520,7 @@ export default function BookReader({ book }) {
         </header>
       )}
 
-      <div style={{ flex: 1, display: 'flex', position: 'relative', overflow: 'hidden', padding: '16px', gap: '16px', minWidth: 0 }}>
+      <div style={{ flex: 1, minHeight: 0, display: 'flex', position: 'relative', overflow: 'hidden', padding: '12px', gap: '12px', minWidth: 0 }}>
         {mode !== 'focus' && leftOpen && (
           <aside
             style={{
@@ -466,7 +533,7 @@ export default function BookReader({ book }) {
               display: 'flex',
               flexDirection: 'column',
               gap: '10px',
-              maxHeight: 'calc(100dvh - 160px)',
+              maxHeight: '100%',
               overflowY: 'auto',
             }}
           >
@@ -543,7 +610,7 @@ export default function BookReader({ book }) {
         )}
 
         {/* Center StPageFlip Open Book */}
-        <main style={{ flex: 1, minWidth: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' }}>
+        <main ref={stageRef} style={{ flex: 1, minWidth: 0, minHeight: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', position: 'relative', overflow: 'hidden' }}>
           <button
             type="button"
             aria-label="Previous page"
@@ -552,6 +619,7 @@ export default function BookReader({ book }) {
             style={{
               position: 'absolute',
               left: '6px',
+              bottom: compactStage ? '4px' : undefined,
               zIndex: 20,
               width: '40px',
               height: '40px',
@@ -598,42 +666,25 @@ export default function BookReader({ book }) {
               </p>
             </div>
           ) : (
-            <div
-              style={{
-                background: '#2E2118',
-                padding: '12px',
-                borderRadius: '12px',
-                border: '1px solid rgba(185,154,89,0.45)',
-                boxShadow: '0 24px 60px rgba(16,47,37,0.28)',
-                transform: `scale(${zoom})`,
-                transformOrigin: 'center center',
-                maxWidth: '100%',
-              }}
-            >
-              <div ref={flipContainerRef} style={{ margin: '0 auto' }}>
-                {Array.from({ length: numPages }, (_, i) => i + 1).map((p) => (
-                  <div
-                    key={p}
-                    className="kalvi-flip-page"
-                    style={{
-                      background: activePaper.bg,
-                      display: 'flex',
-                      flexDirection: 'column',
-                      alignItems: 'center',
-                      justifyContent: 'center',
-                      padding: '8px',
-                      boxShadow: 'inset 0 0 24px rgba(0,0,0,0.05)',
-                    }}
-                  >
-                    <canvas
-                      ref={(el) => {
-                        if (el) pageCanvasesRef.current[p] = el;
-                      }}
-                      style={{ width: '100%', height: '100%', maxHeight: '100%', objectFit: 'contain', display: 'block' }}
-                    />
-
-                  </div>
-                ))}
+            <div style={{
+              position: 'absolute', inset: compactStage ? '0 0 48px' : '0 44px', padding: '8px',
+              overflow: 'auto', display: 'flex', overscrollBehavior: 'contain',
+            }}>
+              <div
+                style={{
+                  background: '#2E2118',
+                  padding: '8px',
+                  borderRadius: '12px',
+                  border: '1px solid rgba(185,154,89,0.45)',
+                  boxShadow: '0 10px 22px rgba(16,47,37,0.20)',
+                  width: bookWidth,
+                  boxSizing: 'content-box',
+                  flexShrink: 0,
+                  margin: 'auto',
+                  '--kalvi-reader-paper': activePaper.bg,
+                }}
+              >
+                <div ref={flipContainerRef} style={{ width: '100%' }} />
               </div>
             </div>
           )}
@@ -646,6 +697,7 @@ export default function BookReader({ book }) {
             style={{
               position: 'absolute',
               right: '6px',
+              bottom: compactStage ? '4px' : undefined,
               zIndex: 20,
               width: '40px',
               height: '40px',
@@ -737,6 +789,9 @@ export default function BookReader({ book }) {
       <footer
         style={{
           minHeight: '60px',
+          flexShrink: 0,
+          margin: 0,
+          borderRadius: 0,
           background: '#102F25',
           color: '#F8F4E8',
           padding: '10px 20px',
@@ -761,6 +816,9 @@ export default function BookReader({ book }) {
         <div style={{ display: 'flex', alignItems: 'center', gap: '8px' }}>
           <button type="button" className="chip" aria-label="Zoom out" onClick={() => setZoom((z) => Math.max(0.6, +(z - 0.15).toFixed(2)))}><ZoomOut size={14} /></button>
           <span style={{ fontSize: '0.84rem' }}>{Math.round(zoom * 100)}%</span>
+          <button type="button" className="chip" onClick={() => { setFitWidth((f) => !f); setZoom(1); }}>
+            {fitWidth ? 'Fit Page' : 'Fit Width'}
+          </button>
           <button type="button" className="chip" aria-label="Zoom in" onClick={() => setZoom((z) => Math.min(2, +(z + 0.15).toFixed(2)))}><ZoomIn size={14} /></button>
           {!pageDims.isLandscape && (
             <button type="button" className="chip" onClick={() => setSpread((s) => (s === 'double' ? 'single' : 'double'))}>
