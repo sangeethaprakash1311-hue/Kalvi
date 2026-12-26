@@ -3,6 +3,7 @@
 import { useState, useEffect, useRef, useCallback } from 'react';
 import Link from 'next/link';
 import { getVoicePreference, getLanguagePreference, pickBestVoice } from '../lib/kalviVoice';
+import { getVolumePreference } from '../lib/kalviVoiceVolume';
 import {
   ArrowLeft,
   Bookmark,
@@ -131,10 +132,12 @@ export default function BookReader({ book }) {
   const [speaking, setSpeaking] = useState(false);
   const [pageText, setPageText] = useState('');
   const [showStudyAnswer, setShowStudyAnswer] = useState(true);
+  const [selectText, setSelectText] = useState(false);
 
   const flipContainerRef = useRef(null);
   const pageFlipRef = useRef(null);
   const pageCanvasesRef = useRef({});
+  const pageTextLayersRef = useRef({});
   const renderedPagesRef = useRef(new Set());
   const containerRef = useRef(null);
   const stageRef = useRef(null);
@@ -250,6 +253,22 @@ export default function BookReader({ book }) {
         canvas.height = viewport.height;
         const ctx = canvas.getContext('2d');
         await pdfPage.render({ canvasContext: ctx, viewport }).promise;
+
+        const textLayerEl = pageTextLayersRef.current[pageNum];
+        if (textLayerEl) {
+          textLayerEl.replaceChildren();
+          const pdfjs = await import('pdfjs-dist/legacy/build/pdf.mjs');
+          const textContent = await pdfPage.getTextContent();
+          const cssScale = textLayerEl.clientWidth ? textLayerEl.clientWidth / baseVp.width : 1;
+          const textVp = pdfPage.getViewport({ scale: cssScale || 1 });
+          textLayerEl.style.setProperty('--scale-factor', String(textVp.scale));
+          const tl = new pdfjs.TextLayer({
+            textContentSource: textContent,
+            container: textLayerEl,
+            viewport: textVp,
+          });
+          await tl.render();
+        }
       } catch {
         if (pageCanvasesRef.current[pageNum] === canvas) renderedPagesRef.current.delete(pageNum);
       }
@@ -281,18 +300,48 @@ export default function BookReader({ book }) {
       flipContainerRef.current.replaceChildren(host);
       renderedPagesRef.current.clear();
       pageCanvasesRef.current = {};
+      pageTextLayersRef.current = {};
       const pageElements = Array.from({ length: numPages }, (_, i) => {
         const element = document.createElement('div');
         element.className = 'kalvi-flip-page';
         Object.assign(element.style, {
+          position: 'relative',
           background: 'var(--kalvi-reader-paper)',
           boxShadow: 'inset 0 0 24px rgba(0,0,0,0.05)',
           padding: '0',
         });
         const canvas = document.createElement('canvas');
-        Object.assign(canvas.style, { width: '100%', height: '100%', objectFit: 'contain', display: 'block' });
+        Object.assign(canvas.style, { width: '100%', height: '100%', objectFit: 'contain', display: 'block', position: 'relative', zIndex: '1' });
         pageCanvasesRef.current[i + 1] = canvas;
         element.appendChild(canvas);
+
+        if (book.watermark !== false) {
+          const wm = document.createElement('div');
+          wm.setAttribute('aria-hidden', 'true');
+          Object.assign(wm.style, {
+            position: 'absolute',
+            inset: '0',
+            display: 'grid',
+            placeItems: 'center',
+            pointerEvents: 'none',
+            zIndex: '2',
+            overflow: 'hidden',
+          });
+          wm.innerHTML = '<div style="transform:rotate(-28deg);text-align:center;opacity:0.07;color:#102F25;font-weight:300;letter-spacing:0.18em;"><div style="font-size:2rem;line-height:1.1">KALVI</div><div style="font-size:0.68rem;letter-spacing:0.22em;margin-top:4px">LEARN • EXPLORE • GROW</div></div>';
+          element.appendChild(wm);
+        }
+
+        const tlDiv = document.createElement('div');
+        tlDiv.className = 'kalvi-pdf-text-layer';
+        tlDiv.addEventListener('pointerdown', (ev) => {
+          if (tlDiv.dataset.selectMode === 'true') ev.stopPropagation();
+        });
+        tlDiv.addEventListener('mousedown', (ev) => {
+          if (tlDiv.dataset.selectMode === 'true') ev.stopPropagation();
+        });
+        pageTextLayersRef.current[i + 1] = tlDiv;
+        element.appendChild(tlDiv);
+
         host.appendChild(element);
         return element;
       });
@@ -465,6 +514,7 @@ export default function BookReader({ book }) {
     const { voice } = pickBestVoice(voices, targetLang, getVoicePreference());
     if (voice) utter.voice = voice;
     utter.lang = targetLang === 'ta' ? 'ta-IN' : 'en-IN';
+    utter.volume = getVolumePreference();
     utter.onend = () => setSpeaking(false);
     setSpeaking(true);
     window.speechSynthesis.speak(utter);
@@ -691,6 +741,7 @@ export default function BookReader({ book }) {
                   margin: 'auto',
                   '--kalvi-reader-paper': activePaper.bg,
                 }}
+                data-select-text={selectText ? 'true' : 'false'}
               >
                 <div ref={flipContainerRef} style={{ width: '100%' }} />
               </div>
@@ -815,6 +866,19 @@ export default function BookReader({ book }) {
           <button type="button" className="chip" onClick={() => setLeftOpen((o) => !o)} style={{ display: 'inline-flex', alignItems: 'center', gap: '6px' }}>
             {leftOpen ? <PanelLeftClose size={14} /> : <PanelLeftOpen size={14} />}
             {leftOpen ? 'Hide Panel' : 'Pages'}
+          </button>
+          <button
+            type="button"
+            className={selectText ? 'active-chip' : 'chip'}
+            onClick={() => {
+              const next = !selectText;
+              setSelectText(next);
+              Object.values(pageTextLayersRef.current).forEach((el) => {
+                if (el) el.dataset.selectMode = String(next);
+              });
+            }}
+          >
+            {selectText ? 'Select Text: ON' : 'Select Text: OFF'}
           </button>
           <span style={{ fontSize: '0.88rem' }}>Page {page} of {numPages}</span>
         </div>

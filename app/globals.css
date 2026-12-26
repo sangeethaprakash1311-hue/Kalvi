@@ -111,3 +111,8 @@ footer {
     padding: 15px;
   }
 }
+
+.kalvi-pdf-text-layer{position:absolute;inset:0;z-index:3;overflow:hidden;line-height:1;pointer-events:none;user-select:text}
+[data-select-text="true"] .kalvi-pdf-text-layer{pointer-events:auto;cursor:text}
+.kalvi-pdf-text-layer span,.kalvi-pdf-text-layer br{color:transparent;position:absolute;white-space:pre;transform-origin:0% 0%}
+.kalvi-pdf-text-layer ::selection{background:rgba(16,47,37,0.22);color:transparent}
